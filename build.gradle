@@ -1,0 +1,77 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+group = 'ru.sut'
+version = '1.0'
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+javafx {
+    version = '21.0.2'
+    modules = ['javafx.controls']
+}
+
+dependencies {
+    implementation 'org.apache.logging.log4j:log4j-api:2.23.1'
+    implementation 'org.apache.logging.log4j:log4j-core:2.23.1'
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+application {
+    mainClass = 'ru.sut.messenger.server.ServerMain'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+    }
+}
+
+// Запуск клиента: ./gradlew runClient
+tasks.register('runClient', JavaExec) {
+    group = 'application'
+    description = 'Запускает графический клиент'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ru.sut.messenger.client.ClientLauncher'
+}
+
+// Исполняемые jar-файлы с зависимостями: ./gradlew serverJar clientJar
+def registerFatJar = { String taskName, String mainClassName ->
+    tasks.register(taskName, Jar) {
+        group = 'build'
+        archiveBaseName = taskName.replace('Jar', '')
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        manifest {
+            attributes 'Main-Class': mainClassName
+        }
+        from sourceSets.main.output
+        from {
+            configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+        }
+        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class'
+    }
+}
+registerFatJar('serverJar', 'ru.sut.messenger.server.ServerMain')
+registerFatJar('clientJar', 'ru.sut.messenger.client.ClientLauncher')
+tasks.named('run', JavaExec) {
+    standardInput = System.in
+}
