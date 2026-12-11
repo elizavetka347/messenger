@@ -21,6 +21,12 @@ public final class Message {
     private final String command;
     private final List<String> args;
 
+    /**
+     * Создаёт сообщение; используется только фабричными методами класса.
+     *
+     * @param command название команды
+     * @param args неизменяемый список аргументов
+     */
     private Message(String command, List<String> args) {
         this.command = command;
         this.args = args;
