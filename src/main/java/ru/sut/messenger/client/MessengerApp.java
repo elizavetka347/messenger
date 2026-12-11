@@ -133,6 +133,29 @@ public class MessengerApp extends Application {
      */
     private void showChatScene() {
         chatShown = true;
+        userItems.clear();
+        lobbyLabel.setText("Лобби не выбрано");
+        initMessageArea();
+
+        BorderPane root = new BorderPane();
+        root.getStyleClass().add("chat-root");
+        root.setTop(buildHeader());
+        root.setLeft(buildLobbyPanel());
+        root.setRight(buildUserPanel());
+        root.setCenter(messageScroll);
+        root.setBottom(buildInputBar());
+
+        Scene scene = new Scene(root, 900, 600);
+        scene.getStylesheets().add(
+                getClass().getResource("/css/style.css").toExternalForm()
+        );
+        stage.setScene(scene);
+    }
+
+    /**
+     * Очищает и настраивает область отображения сообщений с прокруткой.
+     */
+    private void initMessageArea() {
         messageContainer.getChildren().clear();
         messageContainer.setFillWidth(true);
         messageContainer.getStyleClass().add("message-container");
@@ -142,21 +165,14 @@ public class MessengerApp extends Application {
         messageScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         messageScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         messageScroll.getStyleClass().add("message-scroll");
-        userItems.clear();
-        lobbyLabel.setText("Лобби не выбрано");
+    }
 
-        Button refreshButton = new Button("Обновить");
-        refreshButton.setOnAction(e -> send(Message.of(Protocol.LOBBIES)));
-
-        Button joinButton = new Button("Войти в лобби");
-        joinButton.setOnAction(e -> joinSelectedLobby());
-        lobbyList.setOnMouseClicked(e -> {
-            if (e.getClickCount() == 2) {
-                joinSelectedLobby();
-            }
-        });
-        Button leaveButton = new Button("Покинуть лобби");
-        leaveButton.setOnAction(e -> send(Message.of(Protocol.LEAVE)));
+    /**
+     * Создаёт верхнюю панель с названием лобби и кнопкой выхода.
+     *
+     * @return верхняя панель окна чата
+     */
+    private HBox buildHeader() {
         Button exitButton = new Button("Выйти");
         exitButton.setOnAction(e -> {
             disconnect();
@@ -169,6 +185,28 @@ public class MessengerApp extends Application {
         top.getStyleClass().add("chat-header");
         lobbyLabel.getStyleClass().add("chat-title");
         top.setPadding(new Insets(8));
+        return top;
+    }
+
+    /**
+     * Создаёт левую панель со списком доступных лобби и кнопками управления.
+     *
+     * @return левая панель окна чата
+     */
+    private VBox buildLobbyPanel() {
+        Button refreshButton = new Button("Обновить");
+        refreshButton.setOnAction(e -> send(Message.of(Protocol.LOBBIES)));
+
+        Button joinButton = new Button("Войти в лобби");
+        joinButton.setOnAction(e -> joinSelectedLobby());
+        lobbyList.setOnMouseClicked(e -> {
+            if (e.getClickCount() == 2) {
+                joinSelectedLobby();
+            }
+        });
+
+        Button leaveButton = new Button("Покинуть лобби");
+        leaveButton.setOnAction(e -> send(Message.of(Protocol.LEAVE)));
 
         VBox left = new VBox(6, new Label("Доступные лобби"),
                 lobbyList, refreshButton, joinButton, leaveButton);
@@ -176,17 +214,34 @@ public class MessengerApp extends Application {
         lobbyList.getStyleClass().add("lobby-list");
         left.setPadding(new Insets(8));
         left.setPrefWidth(180);
+        return left;
+    }
 
+    /**
+     * Создаёт правую панель со списком участников текущего лобби.
+     *
+     * @return правая панель окна чата
+     */
+    private VBox buildUserPanel() {
         ListView<String> userList = new ListView<>(userItems);
         VBox right = new VBox(6, new Label("Участники"), userList);
         right.getStyleClass().add("side-panel");
         right.setPadding(new Insets(8));
         right.setPrefWidth(150);
+        return right;
+    }
 
+    /**
+     * Создаёт нижнюю панель с полем ввода и кнопкой отправки сообщения.
+     *
+     * @return нижняя панель окна чата
+     */
+    private HBox buildInputBar() {
         TextField input = new TextField();
         input.getStyleClass().add("message-input");
         input.setPromptText("Введите сообщение");
         HBox.setHgrow(input, Priority.ALWAYS);
+
         Button sendButton = new Button("Отправить");
         sendButton.getStyleClass().add("send-button");
         Runnable sendAction = () -> {
@@ -198,21 +253,10 @@ public class MessengerApp extends Application {
         };
         input.setOnAction(e -> sendAction.run());
         sendButton.setOnAction(e -> sendAction.run());
+
         HBox bottom = new HBox(8, input, sendButton);
         bottom.setPadding(new Insets(8));
-
-        BorderPane root = new BorderPane();
-        root.getStyleClass().add("chat-root");
-        root.setTop(top);
-        root.setLeft(left);
-        root.setRight(right);
-        root.setCenter(messageScroll);
-        root.setBottom(bottom);
-        Scene scene = new Scene(root, 900, 600);
-        scene.getStylesheets().add(
-                getClass().getResource("/css/style.css").toExternalForm()
-        );
-        stage.setScene(scene);
+        return bottom;
     }
 
     /**
