@@ -143,7 +143,6 @@ public class MessengerServer implements AutoCloseable {
     /**
      * Останавливает сервер, закрывает подключения клиентов и завершает пул потоков.
      */
-
     @Override
     public void close() {
         running = false;
